@@ -201,32 +201,49 @@
     var oceanCount = wide ? 2800 : 1400;
     for (var j = 0; j < oceanCount; j++) oceanP.push(makeOceanSlot({}));
 
-    if (window.fetch) {
-      fetch("img/face.bin?v=6")
-        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-        .then(function (buf) { buildFace(buf); start(); }, start);   /* en cas d'échec : l'océan seul */
-    } else {
-      start();
-    }
+    /* 1) une image fixe de l'océan, tout de suite : l'écran est complet et ne bouge plus */
+    last = -1000;
+    running = true;
+    frame(performance.now());
+    running = false;
 
-    window.addEventListener("resize", resize);
+    /* 2) l'animation démarre au premier geste du visiteur (ou après 8 s sans geste) :
+          rien ne bouge pendant le chargement, donc Speed Index minimal */
+    var activated = false;
+    var gestures = ["pointermove", "pointerdown", "touchstart", "wheel", "scroll", "keydown"];
+    function activate() {
+      if (activated) return;
+      activated = true;
+      root.classList.add("anim-on");
+      gestures.forEach(function (g) { window.removeEventListener(g, activate, { passive: true }); });
+      if (window.fetch) {
+        fetch("img/face.bin?v=7")
+          .then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+          .then(function (buf) { buildFace(buf); start(); }, start);   /* en cas d'échec : l'océan seul */
+      } else {
+        start();
+      }
+    }
+    gestures.forEach(function (g) { window.addEventListener(g, activate, { passive: true }); });
+    var fallback = function () { setTimeout(activate, 8000); };
+    if (document.readyState === "complete") fallback();
+    else window.addEventListener("load", fallback);
+
+    window.addEventListener("resize", function () {
+      resize();
+      if (!running) { last = -1000; running = true; frame(performance.now()); running = false; }
+    });
     window.addEventListener("pointermove", function (ev) {
       mouse.tx = (ev.clientX / W) * 2 - 1;
       mouse.ty = (ev.clientY / H) * 2 - 1;
     }, { passive: true });
     document.addEventListener("visibilitychange", function () {
-      if (!document.hidden) start();
+      if (!document.hidden && activated) start();
     });
   }
 
-  /* on démarre une fois la page chargée ET au repos, pour ne pas ralentir l'affichage */
-  function startWhenIdle() {
-    var later = function () { setTimeout(initParticles, 2000); };
-    if ("requestIdleCallback" in window) window.requestIdleCallback(later, { timeout: 2500 });
-    else later();
-  }
-  if (document.readyState === "complete") startWhenIdle();
-  else window.addEventListener("load", startWhenIdle);
+  /* le script est chargé avec defer : la page est déjà analysée, on prépare le fond tout de suite */
+  initParticles();
 
   /* =========================================================
      2. Apparition des panneaux au défilement

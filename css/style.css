@@ -178,13 +178,14 @@ img { display: block; max-width: 100%; height: auto; }
   letter-spacing: 0.04em;
   line-height: 0.95;
   text-shadow: 0 0 24px rgba(245, 197, 24, 0.5);
-  animation: unblur 2.2s var(--ease) both;   /* une seule fois : pas d'animation infinie coûteuse */
+  /* animation courte : l'écran est stable très vite (Speed Index bas) */
+  animation: unblur 0.6s var(--ease) both;
 }
 .hero-sub {
   margin: 1.4rem auto 2.4rem;
   color: var(--muted);
   font-size: 1.05rem;
-  animation: fade-up 1s var(--ease) 1.2s both;
+  animation: fade-up 0.5s var(--ease) 0.1s both;
 }
 .chamfer-btn {
   display: inline-block;
@@ -206,7 +207,7 @@ img { display: block; max-width: 100%; height: auto; }
 }
 .chamfer-btn:hover { transform: translateY(-3px); filter: drop-shadow(0 0 14px rgba(245, 197, 24, 0.55)); }
 .chamfer-btn:hover > span { background: var(--y); color: var(--on-y); }
-.hero .chamfer-btn { animation: fade-up 1s var(--ease) 1.6s both; }
+.hero .chamfer-btn { animation: fade-up 0.5s var(--ease) 0.2s both; }
 .scroll-hint {
   position: absolute;
   bottom: 1.5rem;
@@ -228,6 +229,8 @@ img { display: block; max-width: 100%; height: auto; }
   background: linear-gradient(var(--y), transparent);
   animation: drip 2s ease-in-out infinite;
 }
+/* immobile tant que le visiteur n'a pas bougé (classe .anim-on ajoutée par js/app.js) */
+.js:not(.anim-on) .scroll-hint::after { animation-play-state: paused; }
 
 /* ---------- Sections ---------- */
 main {

@@ -62,5 +62,7 @@ Mon compte GitHub étant temporairement masqué par GitHub (demande de réexamen
 - Photo retirée de la section Présentation (seul le portrait en particules reste).
 - Meta description retravaillée (185 → 144 → 188 caractères) avec les mots-clés en tête.
 - Animation optimisée pour GTmetrix (30 images/s, qualité adaptative, sans `backdrop-filter`).
+- Portrait pré-calculé (`img/face.bin`, 21 Ko) : plus d'analyse de photo au chargement, photo retirée du site ; CLS ramené de 0,14 à 0.
+- Mobile : Speed Index 4,4 s → animations d'arrivée raccourcies (0,7 s au lieu de 2,6 s) et océan affiché en image fixe, animé seulement au premier geste du visiteur (ou après 8 s). Le fichier du portrait n'est téléchargé qu'à ce moment-là.
 - Titre animé qui démarre légèrement visible : LCP mobile amélioré de 2,07 s à 1,82 s.
 - Propriété CSS obsolète `clip` remplacée par `clip-path`.
