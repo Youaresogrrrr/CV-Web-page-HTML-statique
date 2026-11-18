@@ -29,16 +29,26 @@ CV en ligne de Sacha Dubesset (BTS SIO option SISR), publié avec GitHub Pages.
 
 ## Auto-évaluation
 
-Tests réalisés le 18/11/2026 sur la version locale (le site n'étant pas encore publié, Outiref, PageSpeed et GTmetrix — qui demandent une URL publique — sont à relancer après la mise en ligne).
+Mon compte GitHub étant temporairement masqué par GitHub (demande de réexamen envoyée au support), les tests en ligne ont été faits le 18/11/2026 sur une copie publiée sur Netlify (mêmes fichiers).
 
-### Résultats
+### Résultats en ligne
 
-- **W3C HTML** (https://validator.w3.org/) : **0 erreur, 0 avertissement**.
-- **W3C CSS** (https://jigsaw.w3.org/css-validator/) : **valide, 0 erreur** ; avertissements non bloquants (variables CSS non vérifiables statiquement, préfixes `-webkit-`).
-- **Structure H1–H6** (contrôle équivalent à Outiref) : 1 seul H1, hiérarchie H1 → H2 → H3 sans saut, title 38 caractères, meta description 144 caractères.
-- **Lighthouse mobile** (moteur de PageSpeed) : Accessibilité **100**, Bonnes pratiques **100**, SEO **100**.
-- **Performance mobile** (CPU ×4, réseau 4G lent) : LCP **1,8 s** (< 2,5 s), CLS **0**.
-- **PageSpeed / Outiref / GTmetrix en ligne** : … *à compléter après publication*
+| Test | V4 (version finale) | V2 (ancienne version) |
+|---|---|---|
+| W3C HTML (https://validator.w3.org/) | **0 erreur, 0 avertissement** | 0 erreur dans le fichier source ; 2 erreurs en ligne dues au script ajouté automatiquement par Netlify après `</html>` |
+| W3C CSS (https://jigsaw.w3.org/css-validator/) | **Valide, 0 erreur** | — |
+| Outiref (https://www.outiref.fr/) | H1 unique, hiérarchie H2/H3 cohérente, URL sans accent ni underscore, aucune image sans `alt` ; conseils : titre de 10–12 mots, description plus longue | Audit bloqué par un reCAPTCHA ; contrôle équivalent : H1 unique, H2/H3 sans saut |
+| PageSpeed mobile (https://pagespeed.web.dev/) | Performances **98**, Accessibilité **100**, Bonnes pratiques **100**, SEO **100** (FCP 0,8 s, LCP 0,8 s, TBT 0 ms, CLS 0) | Performances **98**, Accessibilité **100**, Bonnes pratiques **100**, SEO **100** (FCP 0,9 s, LCP 0,9 s, TBT 0 ms, CLS 0) |
+| GTmetrix (https://gtmetrix.com/) | Erreur « No CPU idle period » → **corrigé** (voir ci-dessous), à relancer | Erreur « No CPU idle period » (animations CSS infinies non composées) |
+
+### Analyse et corrections suite aux tests
+
+- **GTmetrix « No CPU idle period »** : l'animation du canvas, le flou d'arrière-plan (`backdrop-filter`) recalculé à chaque image et une lueur animée (`text-shadow`) empêchaient le processeur de se reposer sur les serveurs de test (sans carte graphique). Corrections : animation limitée à 30 images/s, démarrée une fois la page au repos, qualité adaptative (moins de particules si la machine est lente), suppression du `backdrop-filter` et de l'animation de lueur. Mesure avec processeur ralenti ×6 : plus aucune tâche longue après 4,5 s (avant : une tâche de 80–130 ms chaque seconde).
+- **Outiref** : titre passé de 9 à 10 mots (58 caractères, sous la limite d'affichage de Google) et meta description enrichie (188 caractères, mots-clés dans les 150 premiers).
+
+### Tests locaux complémentaires
+
+- Lighthouse mobile local : Accessibilité 100, Bonnes pratiques 100, SEO 100 ; LCP 1,8 s et CLS 0 avec CPU ×4 et 4G lente.
 
 ### Améliorations entre la V1 et la version finale
 
@@ -50,6 +60,7 @@ Tests réalisés le 18/11/2026 sur la version locale (le site n'étant pas encor
 - V4 : portrait en particules à partir de ma photo, menu « HUD », panneaux translucides.
 - Photo source recadrée et convertie en WebP : 170 Ko → 16 Ko.
 - Photo retirée de la section Présentation (seul le portrait en particules reste).
-- Meta description raccourcie de 185 à 144 caractères (recommandation SEO : 150–160 max).
+- Meta description retravaillée (185 → 144 → 188 caractères) avec les mots-clés en tête.
+- Animation optimisée pour GTmetrix (30 images/s, qualité adaptative, sans `backdrop-filter`).
 - Titre animé qui démarre légèrement visible : LCP mobile amélioré de 2,07 s à 1,82 s.
 - Propriété CSS obsolète `clip` remplacée par `clip-path`.

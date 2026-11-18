@@ -20,6 +20,8 @@
     var last = 0;
     var running = false;
     var formed = 0;
+    var step = 2;        /* 1 = toutes les particules, 2 = une sur deux, etc. (démarre prudemment) */
+    var costAvg = 10;    /* temps moyen de dessin d'une image (ms) */
 
     function resize() {
       DPR = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -89,7 +91,7 @@
       }
       if (!cand.length) return false;
 
-      var target = wide ? 9000 : 4200;
+      var target = wide ? 7000 : 3500;
       var n = cand.length / 4;
       var tries = 0;
       while (faceP.length < target && tries < target * 30) {
@@ -125,8 +127,11 @@
     function frame(now) {
       if (!running) return;
       if (document.hidden) { running = false; return; }
+      /* 30 images/s maximum : largement suffisant et deux fois moins de calcul */
+      if (now - last < 32) { requestAnimationFrame(frame); return; }
       var dt = Math.min((now - last) / 1000, 0.25);   /* basé sur le temps réel, même si l'écran rame */
       last = now;
+      var cost0 = performance.now();
       var t = now / 1000;
 
       mouse.x += (mouse.tx - mouse.x) * 0.05;
@@ -159,8 +164,8 @@
 
       var i, p, X, Y, Z, a, s, e;
 
-      /* océan seul */
-      for (i = 0; i < oceanP.length; i++) {
+      /* océan seul (step > 1 = qualité réduite sur machine lente) */
+      for (i = 0; i < oceanP.length; i += step) {
         p = oceanP[i];
         oceanPos(p, t, A);
         Z = A.Z;
@@ -175,7 +180,7 @@
 
       /* particules du visage (les plus claires en jaune pâle) */
       var pale = false;
-      for (i = 0; i < faceP.length; i++) {
+      for (i = 0; i < faceP.length; i += step) {
         p = faceP[i];
         if (!pale && p.b > 0.72) { pale = true; ctx.fillStyle = "#ffe9a3"; }
         if (p.p < target) p.p = Math.min(1, p.p + dt * p.speed);
@@ -209,6 +214,13 @@
 
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = "source-over";
+
+      /* qualité adaptative : on garde chaque image sous ~18 ms pour ne jamais bloquer le processeur */
+      var cost = performance.now() - cost0;
+      costAvg = costAvg * 0.85 + cost * 0.15;
+      if (costAvg > 18 && step < 5) { step++; costAvg = 10; }
+      else if (costAvg < 6 && step > 1) { step--; costAvg = 10; }
+
       requestAnimationFrame(frame);
     }
 
@@ -220,7 +232,7 @@
     }
 
     resize();
-    var oceanCount = wide ? 3600 : 1700;
+    var oceanCount = wide ? 2800 : 1400;
     for (var j = 0; j < oceanCount; j++) oceanP.push(makeOceanSlot({}));
 
     var img = new Image();
@@ -239,9 +251,14 @@
     });
   }
 
-  /* on démarre après le chargement pour ne pas ralentir l'affichage */
-  if (document.readyState === "complete") initParticles();
-  else window.addEventListener("load", initParticles);
+  /* on démarre une fois la page chargée ET au repos, pour ne pas ralentir l'affichage */
+  function startWhenIdle() {
+    var later = function () { setTimeout(initParticles, 1500); };
+    if ("requestIdleCallback" in window) window.requestIdleCallback(later, { timeout: 2500 });
+    else later();
+  }
+  if (document.readyState === "complete") startWhenIdle();
+  else window.addEventListener("load", startWhenIdle);
 
   /* =========================================================
      2. Apparition des panneaux au défilement
