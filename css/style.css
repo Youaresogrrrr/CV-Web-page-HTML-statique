@@ -284,14 +284,6 @@ main h2 {
 .js .reveal.is-visible { opacity: 1; transform: none; filter: none; }
 
 /* Présentation */
-.profile { display: grid; gap: 1.2rem; align-items: start; }
-.avatar {
-  width: 7.5rem;
-  aspect-ratio: 400 / 597;
-  object-fit: cover;
-  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
-  filter: grayscale(0.15) contrast(1.05);
-}
 .facts {
   display: flex;
   flex-wrap: wrap;
@@ -445,7 +437,6 @@ main h2 {
 @media (min-width: 40rem) {
   .skills { grid-template-columns: 1fr 1fr; }
   .skills li:last-child { grid-column: 1 / -1; }
-  .profile { grid-template-columns: auto 1fr; }
 }
 @media (min-width: 56rem) {
   .hud { right: auto; }
