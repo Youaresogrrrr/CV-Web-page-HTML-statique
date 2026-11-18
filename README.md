@@ -14,7 +14,7 @@ CV en ligne de Sacha Dubesset (BTS SIO option SISR), publié avec GitHub Pages.
 ├─ css/style.css       mise en forme (mobile first, polices système)
 ├─ js/app.js           facultatif, chargé avec defer (particules, menu actif, apparitions)
 └─ img/
-   ├─ sacha-400.webp   source du portrait en particules (16 Ko, non affichée telle quelle)
+   ├─ face.bin         portrait en particules pré-calculé (21 Ko : 7 000 points x, y, luminosité ; la photo n'est pas publiée)
    └─ favicon.svg
 ```
 

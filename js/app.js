@@ -20,8 +20,8 @@
     var last = 0;
     var running = false;
     var formed = 0;
-    var step = 2;        /* 1 = toutes les particules, 2 = une sur deux, etc. (démarre prudemment) */
-    var costAvg = 10;    /* temps moyen de dessin d'une image (ms) */
+    var step = 3;        /* 1 = toutes les particules, 2 = une sur deux, etc. (démarre prudemment) */
+    var calm = 0;        /* nombre d'images rapides d'affilée */
 
     function resize() {
       DPR = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -53,54 +53,20 @@
       return p;
     }
 
-    /* construit les particules du visage à partir de la photo */
-    function buildFace(img) {
+    /* Construit les particules du visage depuis img/face.bin.
+       Ce fichier (21 Ko) a été calculé une seule fois à partir de ma photo :
+       7 000 points de 3 octets (x, y sur une grille 150×224, luminosité), déjà triés
+       par luminosité. Aucune photo n'est publiée et aucun calcul lourd n'est fait au chargement. */
+    function buildFace(buf) {
+      var a = new Uint8Array(buf);
+      var n = Math.floor(a.length / 3);
+      var stride = wide ? 1 : 2;          /* mobile : un point sur deux */
       var iw = 150, ih = 224;
-      var off = document.createElement("canvas");
-      off.width = iw;
-      off.height = ih;
-      var o = off.getContext("2d", { willReadFrequently: true });
-      var data;
-      try {
-        o.drawImage(img, 0, 0, iw, ih);
-        data = o.getImageData(0, 0, iw, ih).data;
-      } catch (e) {
-        return false;   /* ex. ouverture en file:// : on garde seulement l'océan */
-      }
-
-      var lum = new Float32Array(iw * ih);
-      var keep = new Uint8Array(iw * ih);
-      for (var i = 0; i < iw * ih; i++) {
-        var r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
-        var mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-        lum[i] = 0.299 * r + 0.587 * g + 0.114 * b;
-        /* fond = mur/plafond clairs et peu colorés */
-        keep[i] = (lum[i] > 120 && mx - mn < 35) ? 0 : 1;
-      }
-
-      var cand = [];
-      for (var y = 1; y < ih - 1; y++) {
-        for (var x = 1; x < iw - 1; x++) {
-          var k = y * iw + x;
-          if (!keep[k]) continue;
-          var edge = Math.abs(lum[k + 1] - lum[k - 1]) + Math.abs(lum[k + iw] - lum[k - iw]);
-          var l = lum[k] / 255;
-          var w = 0.05 + 1.15 * Math.pow(l, 2) + Math.min(edge / 220, 0.3);
-          cand.push(x, y, l, w);
-        }
-      }
-      if (!cand.length) return false;
-
-      var target = wide ? 7000 : 3500;
-      var n = cand.length / 4;
-      var tries = 0;
-      while (faceP.length < target && tries < target * 30) {
-        tries++;
-        var c = ((Math.random() * n) | 0) * 4;
-        if (Math.random() > Math.min(cand[c + 3], 1)) continue;
-        var nx = cand[c] / iw, ny = cand[c + 1] / ih, lv = cand[c + 2];
-        var lx = (cand[c] + Math.random() - 0.5 - iw / 2) / ih;
-        var ly = (cand[c + 1] + Math.random() - 0.5 - ih / 2) / ih;
+      for (var i = 0; i < n; i += stride) {
+        var px = a[i * 3], py = a[i * 3 + 1];
+        var nx = px / iw, ny = py / ih;
+        var lx = (px + Math.random() - 0.5 - iw / 2) / ih;
+        var ly = (py + Math.random() - 0.5 - ih / 2) / ih;
         /* profondeur : tête en ellipsoïde + buste plus plat */
         var hx = (nx - 0.5) * (iw / ih) / 0.3, hy = (ny - 0.36) / 0.32;
         var head = Math.sqrt(Math.max(0, 1 - hx * hx - hy * hy)) * 0.22;
@@ -110,16 +76,13 @@
           lx: lx,
           ly: ly,
           lz: -(Math.max(head, body) + Math.random() * 0.012),
-          b: 0.15 + 0.85 * Math.pow(lv, 1.1),
+          b: a[i * 3 + 2] / 255,
           p: 0,
           speed: 0.45 + Math.random() * 0.9,
           lift: 0.08 + Math.random() * 0.4,
           swirl: (Math.random() - 0.5) * 0.5
         }));
       }
-      /* tri par luminosité : un seul changement de couleur par image */
-      faceP.sort(function (m, q) { return m.b - q.b; });
-      return true;
     }
 
     var A = { X: 0, Y: 0, Z: 0 };
@@ -180,7 +143,8 @@
 
       /* particules du visage (les plus claires en jaune pâle) */
       var pale = false;
-      for (i = 0; i < faceP.length; i += step) {
+      var faceStep = Math.ceil(step / 2);   /* le visage est allégé deux fois moins que l'océan */
+      for (i = 0; i < faceP.length; i += faceStep) {
         p = faceP[i];
         if (!pale && p.b > 0.72) { pale = true; ctx.fillStyle = "#ffe9a3"; }
         if (p.p < target) p.p = Math.min(1, p.p + dt * p.speed);
@@ -217,9 +181,11 @@
 
       /* qualité adaptative : on garde chaque image sous ~18 ms pour ne jamais bloquer le processeur */
       var cost = performance.now() - cost0;
-      costAvg = costAvg * 0.85 + cost * 0.15;
-      if (costAvg > 18 && step < 5) { step++; costAvg = 10; }
-      else if (costAvg < 6 && step > 1) { step--; costAvg = 10; }
+      if (cost > 20 && step < 6) { step++; calm = 0; }          /* image lente : on allège tout de suite */
+      else if (cost < 6) {                                        /* on ne remonte qu'après ~2 s de calme */
+        calm++;
+        if (calm > 60 && step > 1) { step--; calm = 0; }
+      } else calm = 0;
 
       requestAnimationFrame(frame);
     }
@@ -235,11 +201,13 @@
     var oceanCount = wide ? 2800 : 1400;
     for (var j = 0; j < oceanCount; j++) oceanP.push(makeOceanSlot({}));
 
-    var img = new Image();
-    img.decoding = "async";
-    img.src = "img/sacha-400.webp";   /* même fichier que la photo : déjà en cache */
-    var go = function () { buildFace(img); start(); };
-    if (img.decode) img.decode().then(go, start); else img.onload = go;
+    if (window.fetch) {
+      fetch("img/face.bin?v=6")
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+        .then(function (buf) { buildFace(buf); start(); }, start);   /* en cas d'échec : l'océan seul */
+    } else {
+      start();
+    }
 
     window.addEventListener("resize", resize);
     window.addEventListener("pointermove", function (ev) {
@@ -253,7 +221,7 @@
 
   /* on démarre une fois la page chargée ET au repos, pour ne pas ralentir l'affichage */
   function startWhenIdle() {
-    var later = function () { setTimeout(initParticles, 1500); };
+    var later = function () { setTimeout(initParticles, 2000); };
     if ("requestIdleCallback" in window) window.requestIdleCallback(later, { timeout: 2500 });
     else later();
   }

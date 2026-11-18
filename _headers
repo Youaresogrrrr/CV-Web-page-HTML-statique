@@ -1,0 +1,8 @@
+# Règles de cache lues par Netlify (ignorées par GitHub Pages).
+# Les fichiers CSS/JS sont appelés avec ?v=N dans index.html : changer N force le rechargement.
+/css/*
+  Cache-Control: public, max-age=31536000, immutable
+/js/*
+  Cache-Control: public, max-age=31536000, immutable
+/img/*
+  Cache-Control: public, max-age=31536000, immutable
