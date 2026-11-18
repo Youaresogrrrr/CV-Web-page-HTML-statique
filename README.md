@@ -19,11 +19,13 @@ CV en ligne de Sacha Dubesset (BTS SIO option SISR), publié avec GitHub Pages.
 ## Choix techniques
 
 - HTML sémantique : un seul `h1`, puis `h2` / `h3` sans saut de niveau ; `header`, `nav`, `main`, `section`, `article`, `footer`.
-- CSS sans framework : grille et flexbox, mobile first, aucune police web (polices système), taille de base 18 px.
-- Thème gris foncé + jaune, avec un thème clair (bouton dans la barre de navigation, choix mémorisé).
-- Animations légères (apparition au défilement, frise chronologique, halo au survol), désactivées si l'utilisateur a choisi « réduire les animations ».
-- Accessibilité : lien d'évitement, focus visible, contrastes vérifiés, icônes décoratives masquées (`aria-hidden`), lien GitHub explicite.
-- Le contenu reste lisible sans JavaScript.
+- CSS sans framework : grille et flexbox, mobile first, aucune police web (polices système à chasse fixe), taille de base 18 px.
+- Style « terminal rétro » : phosphore jaune sur gris foncé, lignes de balayage d'écran cathodique, fenêtres de terminal.
+- Écran de démarrage façon BIOS : une seule fois par session, passable avec Entrée / Échap, jamais affiché sans JavaScript ni si l'utilisateur a choisi « réduire les animations ».
+- Champ de caractères ASCII (canvas) qui dessine mes initiales et réagit à la souris ; mis en pause quand il n'est pas visible.
+- Barre d'état collante avec section active, horloge et raccourcis clavier 1 à 6.
+- Accessibilité : lien d'évitement, focus visible, contrastes vérifiés, éléments décoratifs masqués (`aria-hidden`), lien GitHub explicite.
+- Le contenu reste entièrement lisible sans JavaScript.
 
 ## Auto-évaluation
 
@@ -42,3 +44,4 @@ CV en ligne de Sacha Dubesset (BTS SIO option SISR), publié avec GitHub Pages.
 - Ajout d'un favicon (évite une erreur 404 signalée par PageSpeed).
 - Styles d'impression ajoutés.
 - Correction orthographique (« traitement des appels »).
+- V3 : refonte en style terminal rétro (écran BIOS, champ ASCII interactif, effets d'écran cathodique), en gardant la même structure HTML sémantique.

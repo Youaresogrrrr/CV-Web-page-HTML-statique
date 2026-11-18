@@ -3,203 +3,209 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script>(function(){var d=document.documentElement;d.classList.add('js');try{var t=localStorage.getItem('theme-preference');if(t!=='light'&&t!=='dark'){t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';}d.setAttribute('data-theme',t);}catch(e){d.setAttribute('data-theme','dark');}})();</script>
-<meta name="color-scheme" content="dark light">
-<meta name="theme-color" content="#1e2026">
+<script>(function(){var d=document.documentElement;d.classList.add('js');try{if(sessionStorage.getItem('sdb-booted')||window.matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('booted');}}catch(e){d.classList.add('booted');}})();</script>
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#1c1d21">
 <title>Le CV de Sacha Dubesset — BTS SIO SISR</title>
 <meta name="description" content="Découvrez le CV en ligne de Sacha Dubesset, étudiant en BTS SIO option SISR en alternance à l'hôpital Nord : compétences, formation et expériences en maintenance informatique et réseau.">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+
+<!-- Écran de démarrage façon BIOS (affiché seulement avec JavaScript, une fois par session) -->
+<div class="boot" id="boot" role="dialog" aria-modal="true" aria-labelledby="boot-titre">
+  <div class="boot-screen">
+    <p class="boot-head" id="boot-titre">SDB-BIOS v2.026<br>© 2026 Sacha Dubesset</p>
+    <ul class="boot-lines">
+      <li><span>Processeur : BTS SIO</span><span class="dots" aria-hidden="true"></span><span class="st-ok">OK</span></li>
+      <li><span>Option : SISR</span><span class="dots" aria-hidden="true"></span><span class="st-ok">OK</span></li>
+      <li><span>Maintenance.sys</span><span class="dots" aria-hidden="true"></span><span class="st-ok">OK</span></li>
+      <li><span>Reseau.drv</span><span class="dots" aria-hidden="true"></span><span class="st-ok">OK</span></li>
+      <li><span>Support.exe</span><span class="dots" aria-hidden="true"></span><span class="st-ok">OK</span></li>
+      <li><span>Alternance : Hôpital Nord</span><span class="dots" aria-hidden="true"></span><span class="st-live">Actif</span></li>
+      <li class="boot-ready">Système prêt<span class="caret" aria-hidden="true"></span></li>
+    </ul>
+    <button class="boot-start" type="button">Démarrer</button>
+    <p class="boot-hint">Appuyez sur Entrée</p>
+  </div>
+</div>
+
+<div class="crt-fx" aria-hidden="true"></div>
+
+<div id="app" class="app">
 <a class="skip-link" href="#main">Aller au contenu principal</a>
-<div class="progress" aria-hidden="true"><span class="progress-bar"></span></div>
 
 <header class="hero" id="top">
-  <div class="hero-bg" aria-hidden="true">
-    <span class="blob blob-1"></span>
-    <span class="blob blob-2"></span>
-  </div>
-
-  <div class="hero-inner">
+  <div class="hero-grid">
     <div class="hero-text">
-      <p class="badge"><span class="dot" aria-hidden="true"></span>En alternance à l'hôpital Nord</p>
-      <h1>Le CV de <span class="name">Sacha Dubesset</span></h1>
-      <p class="tagline">Étudiant en BTS SIO option SISR, en alternance à Saint-Étienne.</p>
-      <p class="terminal" aria-hidden="true"><span class="prompt">sacha@sisr:~$</span> <span class="typed">maintenance</span><span class="caret"></span></p>
-      <div class="hero-actions">
-        <a class="btn btn-primary" href="#experiences">Voir mes expériences <span class="arrow" aria-hidden="true">→</span></a>
-        <a class="btn btn-ghost" href="#contact">Me contacter</a>
-      </div>
-      <ul class="stats">
-        <li><strong>2</strong> stages en entreprise</li>
-        <li><strong>1</strong> alternance en cours</li>
-        <li><strong>SISR</strong> réseaux &amp; systèmes</li>
+      <p class="cmd" aria-hidden="true"><span class="ps1">C:\SDB&gt;</span> run cv.exe</p>
+      <h1 id="titre" tabindex="-1"><span class="h1-pre">Le CV de</span> <span class="glitch">Sacha Dubesset</span></h1>
+      <p class="hero-sub">Étudiant en BTS SIO option SISR, en alternance à l'hôpital Nord (Saint-Étienne).<span class="caret" aria-hidden="true"></span></p>
+      <ul class="status">
+        <li><span class="led" aria-hidden="true"></span>Alternance en cours</li>
+        <li><span class="led led-y" aria-hidden="true"></span>2 stages en entreprise</li>
+        <li><span class="led led-y" aria-hidden="true"></span>Réseaux &amp; systèmes</li>
       </ul>
+      <div class="hero-actions">
+        <a class="btn" href="#experiences">Voir mes expériences</a>
+        <a class="btn btn-alt" href="#contact">Me contacter</a>
+      </div>
     </div>
-    <div class="avatar" aria-hidden="true"><span>SD</span></div>
+
+    <div class="win win-ascii" aria-hidden="true">
+      <div class="win-bar"><span class="win-name">sd.ascii</span><span class="win-btns"><i></i><i></i><i></i></span></div>
+      <canvas id="ascii"></canvas>
+    </div>
   </div>
 </header>
 
-<nav class="site-nav" aria-label="Sections du CV">
-  <div class="nav-inner">
+<nav class="statusbar" aria-label="Sections du CV">
+  <div class="statusbar-inner">
+    <span class="brand" aria-hidden="true">SDB-OS</span>
     <ul>
-      <li><a href="#presentation">Présentation</a></li>
-      <li><a href="#competences">Compétences</a></li>
-      <li><a href="#formation">Formation</a></li>
-      <li><a href="#experiences">Expériences</a></li>
-      <li><a href="#interets">Centres d'intérêt</a></li>
-      <li><a href="#contact">Contact</a></li>
+      <li><a href="#presentation"><span class="key" aria-hidden="true">1</span>Présentation</a></li>
+      <li><a href="#competences"><span class="key" aria-hidden="true">2</span>Compétences</a></li>
+      <li><a href="#formation"><span class="key" aria-hidden="true">3</span>Formation</a></li>
+      <li><a href="#experiences"><span class="key" aria-hidden="true">4</span>Expériences</a></li>
+      <li><a href="#interets"><span class="key" aria-hidden="true">5</span>Centres d'intérêt</a></li>
+      <li><a href="#contact"><span class="key" aria-hidden="true">6</span>Contact</a></li>
     </ul>
-    <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Activer le thème clair">
-      <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-      <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v2.5M12 20v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M1.5 12H4M20 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg>
-    </button>
+    <span class="clock" id="clock" aria-hidden="true">--:--</span>
   </div>
 </nav>
 
 <main id="main">
 
-  <section id="presentation" aria-labelledby="presentation-titre" class="card reveal">
-    <div class="section-head">
-      <span class="section-num" aria-hidden="true">01</span>
-      <h2 id="presentation-titre">Présentation</h2>
+  <section id="presentation" class="win reveal" aria-labelledby="presentation-titre">
+    <div class="win-bar"><h2 id="presentation-titre"><span class="num" aria-hidden="true">01</span>Présentation</h2><span class="win-name" aria-hidden="true">presentation.txt</span></div>
+    <div class="win-body">
+      <p class="lead">Étudiant rigoureux et curieux, actuellement en BTS SIO option SISR à Saint-Étienne, en alternance à l'hôpital Nord. Polyvalent et patient, j'ai déjà une première expérience concrète du dépannage informatique et de l'administration réseau grâce à mes stages et mon alternance.</p>
+      <dl class="kv stagger">
+        <div><dt>Localisation</dt><dd>Saint-Étienne</dd></div>
+        <div><dt>Formation</dt><dd>BTS SIO — option SISR</dd></div>
+        <div><dt>Entreprise</dt><dd>Hôpital Nord (alternance)</dd></div>
+      </dl>
     </div>
-    <p class="lead">Étudiant rigoureux et curieux, actuellement en BTS SIO option SISR à Saint-Étienne, en alternance à l'hôpital Nord. Polyvalent et patient, j'ai déjà une première expérience concrète du dépannage informatique et de l'administration réseau grâce à mes stages et mon alternance.</p>
-    <ul class="facts stagger">
-      <li><span aria-hidden="true">📍</span> Saint-Étienne</li>
-      <li><span aria-hidden="true">🎓</span> BTS SIO — option SISR</li>
-      <li><span aria-hidden="true">🏥</span> Alternance à l'hôpital Nord</li>
-    </ul>
   </section>
 
-  <section id="competences" aria-labelledby="competences-titre" class="card reveal">
-    <div class="section-head">
-      <span class="section-num" aria-hidden="true">02</span>
-      <h2 id="competences-titre">Compétences</h2>
+  <section id="competences" class="win reveal" aria-labelledby="competences-titre">
+    <div class="win-bar"><h2 id="competences-titre"><span class="num" aria-hidden="true">02</span>Compétences</h2><span class="win-name" aria-hidden="true">diagnostic.log</span></div>
+    <div class="win-body">
+      <ul class="diag stagger">
+        <li>
+          <div class="diag-line"><span class="diag-name">Maintenance et dépannage matériel</span><span class="dots" aria-hidden="true"></span><span class="st-ok">OK</span></div>
+          <p class="diag-detail">Changement de disque dur, formatage, montage/démontage de PC</p>
+        </li>
+        <li>
+          <div class="diag-line"><span class="diag-name">Installation de postes</span><span class="dots" aria-hidden="true"></span><span class="st-ok">OK</span></div>
+          <p class="diag-detail">Installation et configuration de postes informatiques</p>
+        </li>
+        <li>
+          <div class="diag-line"><span class="diag-name">Réseau</span><span class="dots" aria-hidden="true"></span><span class="st-ok">OK</span></div>
+          <p class="diag-detail">Mise en réseau, baie de brassage</p>
+        </li>
+        <li>
+          <div class="diag-line"><span class="diag-name">Support utilisateurs</span><span class="dots" aria-hidden="true"></span><span class="st-ok">OK</span></div>
+          <p class="diag-detail">Dépannage informatique à distance et à domicile</p>
+        </li>
+        <li>
+          <div class="diag-line"><span class="diag-name">Savoir-être</span><span class="dots" aria-hidden="true"></span><span class="st-ok">OK</span></div>
+          <p class="diag-detail">Rigueur, polyvalence, patience, curiosité</p>
+        </li>
+      </ul>
     </div>
-    <ul class="skills-grid stagger">
-      <li class="skill">
-        <span class="skill-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>
-        <span><span class="skill-title">Maintenance et dépannage matériel</span><span class="skill-detail">Changement de disque dur, formatage, montage/démontage de PC</span></span>
-      </li>
-      <li class="skill">
-        <span class="skill-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
-        <span><span class="skill-title">Installation de postes</span><span class="skill-detail">Installation et configuration de postes informatiques</span></span>
-      </li>
-      <li class="skill">
-        <span class="skill-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3M12 12V8"/></svg></span>
-        <span><span class="skill-title">Réseau</span><span class="skill-detail">Mise en réseau, câblage de baie de brassage</span></span>
-      </li>
-      <li class="skill">
-        <span class="skill-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></span>
-        <span><span class="skill-title">Support utilisateurs</span><span class="skill-detail">Dépannage informatique à distance et à domicile</span></span>
-      </li>
-      <li class="skill">
-        <span class="skill-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></span>
-        <span><span class="skill-title">Savoir-être</span><span class="skill-detail">Rigueur, polyvalence, patience, curiosité</span></span>
-      </li>
-    </ul>
   </section>
 
-  <section id="formation" aria-labelledby="formation-titre" class="card reveal">
-    <div class="section-head">
-      <span class="section-num" aria-hidden="true">03</span>
-      <h2 id="formation-titre">Formation</h2>
-    </div>
-    <div class="timeline stagger">
-      <article class="entry">
-        <div class="entry-head">
+  <section id="formation" class="win reveal" aria-labelledby="formation-titre">
+    <div class="win-bar"><h2 id="formation-titre"><span class="num" aria-hidden="true">03</span>Formation</h2><span class="win-name" aria-hidden="true">formation.db</span></div>
+    <div class="win-body log stagger">
+      <article class="log-item">
+        <p class="log-date">2024 – 2026</p>
+        <div class="log-content">
           <h3>Lycée Le Marais Sainte-Thérèse</h3>
-          <span class="entry-date">2024 – 2026</span>
+          <p class="log-meta">BAC PRO CIEL — Saint-Étienne</p>
         </div>
-        <p class="entry-meta">BAC PRO CIEL — Saint-Étienne</p>
       </article>
-      <article class="entry">
-        <div class="entry-head">
+      <article class="log-item">
+        <p class="log-date">Juillet 2023</p>
+        <div class="log-content">
           <h3>Brevet des collèges</h3>
-          <span class="entry-date">Juillet 2023</span>
+          <p class="log-meta">Mention Assez Bien — Collège des Gorges de la Loire, Aurec-sur-Loire</p>
         </div>
-        <p class="entry-meta">Mention Assez Bien — Collège des Gorges de la Loire, Aurec-sur-Loire</p>
       </article>
     </div>
   </section>
 
-  <section id="experiences" aria-labelledby="experiences-titre" class="card reveal">
-    <div class="section-head">
-      <span class="section-num" aria-hidden="true">04</span>
-      <h2 id="experiences-titre">Expériences / Projets</h2>
-    </div>
-    <div class="timeline stagger">
-      <article class="entry current">
-        <div class="entry-head">
+  <section id="experiences" class="win reveal" aria-labelledby="experiences-titre">
+    <div class="win-bar"><h2 id="experiences-titre"><span class="num" aria-hidden="true">04</span>Expériences / Projets</h2><span class="win-name" aria-hidden="true">experiences.log</span></div>
+    <div class="win-body log stagger">
+      <article class="log-item current">
+        <p class="log-date"><span class="st-live">En cours</span></p>
+        <div class="log-content">
           <h3>Alternance — Hôpital Nord</h3>
-          <span class="entry-date live">En cours</span>
+          <ul>
+            <li>Support informatique : traitement des appels</li>
+          </ul>
         </div>
-        <ul>
-          <li>Support informatique : traitement des appels</li>
-        </ul>
       </article>
-      <article class="entry">
-        <div class="entry-head">
+      <article class="log-item">
+        <p class="log-date">Avril 2025</p>
+        <div class="log-content">
           <h3>Service informatique — Hôpital Le Corbusier, Firminy</h3>
-          <span class="entry-date">Avril 2025</span>
+          <ul>
+            <li>Dépannage informatique dans les différents services</li>
+            <li>Installation de PC dans le cadre d'un projet de nouveau service</li>
+            <li>Mise en réseau, baie de brassage</li>
+          </ul>
         </div>
-        <ul>
-          <li>Dépannage informatique dans les différents services</li>
-          <li>Installation de PC dans le cadre d'un projet de nouveau service</li>
-          <li>Mise en réseau, baie de brassage</li>
-        </ul>
       </article>
-      <article class="entry">
-        <div class="entry-head">
+      <article class="log-item">
+        <p class="log-date">Novembre 2024</p>
+        <div class="log-content">
           <h3>Stage professionnel — Micro D'clic, Condrieu</h3>
-          <span class="entry-date">Novembre 2024</span>
+          <ul>
+            <li>Changement de disque dur</li>
+            <li>Formatage et démontage de PC</li>
+            <li>Préparation de commandes</li>
+            <li>Dépannage à domicile</li>
+          </ul>
         </div>
-        <ul>
-          <li>Changement de disque dur</li>
-          <li>Formatage et démontage de PC</li>
-          <li>Préparation de commandes</li>
-          <li>Dépannage à domicile</li>
-        </ul>
       </article>
     </div>
   </section>
 
-  <section id="interets" aria-labelledby="interets-titre" class="card reveal">
-    <div class="section-head">
-      <span class="section-num" aria-hidden="true">05</span>
-      <h2 id="interets-titre">Centres d'intérêt</h2>
+  <section id="interets" class="win reveal" aria-labelledby="interets-titre">
+    <div class="win-bar"><h2 id="interets-titre"><span class="num" aria-hidden="true">05</span>Centres d'intérêt</h2><span class="win-name" aria-hidden="true">interets.cfg</span></div>
+    <div class="win-body">
+      <ul class="tags stagger">
+        <li>Voyage</li>
+        <li>Informatique</li>
+        <li>Automobile</li>
+      </ul>
     </div>
-    <ul class="chips stagger">
-      <li><span class="chip-emoji" aria-hidden="true">✈️</span> Voyage</li>
-      <li><span class="chip-emoji" aria-hidden="true">💻</span> Informatique</li>
-      <li><span class="chip-emoji" aria-hidden="true">🚗</span> Automobile</li>
-    </ul>
   </section>
 
-  <section id="contact" aria-labelledby="contact-titre" class="card contact reveal">
-    <div class="section-head">
-      <span class="section-num" aria-hidden="true">06</span>
-      <h2 id="contact-titre">Contact</h2>
+  <section id="contact" class="win reveal" aria-labelledby="contact-titre">
+    <div class="win-bar"><h2 id="contact-titre"><span class="num" aria-hidden="true">06</span>Contact</h2><span class="win-name" aria-hidden="true">contact.sh</span></div>
+    <div class="win-body">
+      <p class="cmd" aria-hidden="true"><span class="ps1">sacha@sdb:~$</span> open github</p>
+      <p>Une question, un projet&nbsp;? Le meilleur moyen de me joindre est mon profil GitHub.</p>
+      <p><a class="btn btn-big" href="https://github.com/SachaDb" target="_blank" rel="noopener noreferrer">Voir mon profil GitHub : github.com/SachaDb<span class="sr-only"> (s'ouvre dans un nouvel onglet)</span></a></p>
     </div>
-    <p>Une question, un projet&nbsp;? Le meilleur moyen de me joindre est mon profil GitHub.</p>
-    <p>
-      <a class="github-link" href="https://github.com/SachaDb" target="_blank" rel="noopener noreferrer">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
-        <span>Voir mon profil GitHub</span>
-        <span class="gh-handle">github.com/SachaDb</span>
-        <span class="sr-only">(s'ouvre dans un nouvel onglet)</span>
-      </a>
-    </p>
   </section>
 
 </main>
 
 <footer class="site-footer">
-  <p>© 2026 Sacha Dubesset — CV réalisé en HTML et CSS</p>
-  <a class="to-top" href="#top">Retour en haut <span aria-hidden="true">↑</span></a>
+  <p>SDB-OS © 2026 Sacha Dubesset — CV réalisé en HTML et CSS</p>
+  <p class="footer-links">
+    <a href="#top">Retour en haut</a>
+    <button class="reboot" id="reboot" type="button">Redémarrer l'intro</button>
+  </p>
+  <p class="hint">Astuce : touches 1 à 6 pour naviguer entre les sections.</p>
 </footer>
+</div>
 
 <script src="js/app.js" defer></script>
 </body>
