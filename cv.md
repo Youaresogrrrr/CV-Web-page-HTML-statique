@@ -30,7 +30,7 @@
 ## Expériences / Projets
 
 **Alternance en cours — Hôpital Nord**
-- Support informatique au traitement de l'apelle 
+- Support informatique : traitement des appels
 
 **Stage professionnel — Micro D'clic, Condrieu (Novembre 2024)**
 - Changement de disque dur
