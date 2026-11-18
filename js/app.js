@@ -2,179 +2,250 @@
   "use strict";
   var root = document.documentElement;
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var BOOT_KEY = "sdb-booted";
-  var app = document.getElementById("app");
 
-  /* ---------- 1. Écran de démarrage BIOS ---------- */
-  function powerOn() {
-    root.classList.add("is-on");
-    startAscii();
-  }
+  /* =========================================================
+     1. Océan de particules + portrait en particules (canvas 2D)
+     ========================================================= */
+  function initParticles() {
+    var canvas = document.getElementById("particles");
+    if (!canvas || !canvas.getContext) return;
+    if (reduceMotion) { canvas.style.display = "none"; return; }
 
-  var boot = document.getElementById("boot");
-  if (boot && !root.classList.contains("booted")) {
-    boot.style.animation = "none"; /* annule la sécurité CSS : le JS fonctionne */
-    if (app) app.inert = true;
-    var lines = boot.querySelectorAll(".boot-lines li");
-    var startBtn = boot.querySelector(".boot-start");
-    var timers = [];
-    var started = false;
-
-    Array.prototype.forEach.call(lines, function (li, i) {
-      timers.push(setTimeout(function () { li.classList.add("on"); }, 250 + i * 230));
-    });
-    if (startBtn) startBtn.focus();
-
-    var start = function () {
-      if (started) return;
-      started = true;
-      timers.forEach(clearTimeout);
-      try { sessionStorage.setItem(BOOT_KEY, "1"); } catch (e) {}
-      boot.classList.add("off");
-      setTimeout(function () {
-        root.classList.add("booted");
-        if (app) {
-          app.inert = false;
-          app.classList.add("turn-on");
-        }
-        var h1 = document.getElementById("titre");
-        if (h1) h1.focus({ preventScroll: true });
-        powerOn();
-      }, 450);
-    };
-    if (startBtn) startBtn.addEventListener("click", start);
-    document.addEventListener("keydown", function (e) {
-      if (!started && (e.key === "Escape" || e.key === "Enter")) {
-        e.preventDefault();
-        start();
-      }
-    });
-  } else {
-    powerOn();
-  }
-
-  var reboot = document.getElementById("reboot");
-  if (reboot) {
-    reboot.addEventListener("click", function () {
-      try { sessionStorage.removeItem(BOOT_KEY); } catch (e) {}
-      window.scrollTo(0, 0);
-      window.location.reload();
-    });
-  }
-
-  /* ---------- 2. Champ de caractères ASCII qui dessine « SD » ---------- */
-  function startAscii() {
-    var canvas = document.getElementById("ascii");
-    if (!canvas || !canvas.getContext || canvas.dataset.running) return;
-    canvas.dataset.running = "1";
     var ctx = canvas.getContext("2d");
-    var CHARS = "01<>/\\{}[]#$%&*+=?!;:ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-    var CW = 10, CH = 15;           /* taille d'une cellule en px CSS */
-    var cols = 0, rows = 0, grid, mask;
-    var mouse = { x: -9999, y: -9999 };
-    var visible = true, last = 0, scan = 0;
-
-    function rand() { return (Math.random() * CHARS.length) | 0; }
+    var stage = document.getElementById("presentation");
+    var W = 0, H = 0, F = 1, DPR = 1, wide = false, oceanY = 0.62;
+    var faceP = [];     /* particules qui passent de l'océan au visage */
+    var oceanP = [];    /* particules qui restent dans l'océan */
+    var mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+    var last = 0;
+    var running = false;
+    var formed = 0;
 
     function resize() {
-      /* clientWidth/Height : taille réelle, même pendant l'animation d'allumage */
-      var w = canvas.clientWidth;
-      var h = canvas.clientHeight;
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      cols = Math.ceil(w / CW);
-      rows = Math.ceil(h / CH);
-      grid = new Uint8Array(cols * rows);
-      for (var i = 0; i < grid.length; i++) grid[i] = rand();
-
-      /* masque : on écrit « SD » en petit, puis on lit les pixels */
-      var off = document.createElement("canvas");
-      off.width = cols;
-      off.height = rows;
-      var o = off.getContext("2d");
-      var k = CW / CH;              /* compense les cellules plus hautes que larges */
-      o.save();
-      o.scale(1, k);
-      var fs = Math.min(cols * 0.55, (rows / k) * 0.95);
-      o.font = "900 " + fs + "px system-ui, 'Segoe UI', Arial, sans-serif";
-      o.textAlign = "center";
-      o.textBaseline = "middle";
-      o.fillStyle = "#fff";
-      o.fillText("SD", cols / 2, rows / k / 2 + fs * 0.05);
-      o.restore();
-      var data = o.getImageData(0, 0, cols, rows).data;
-      mask = new Float32Array(cols * rows);
-      for (var j = 0; j < mask.length; j++) mask[j] = data[j * 4 + 3] / 255;
+      DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = Math.round(W * DPR);
+      canvas.height = Math.round(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      F = Math.min(W, H) * 0.95;
+      wide = W >= 896;
+      /* hauteur de l'océan : ses vagues proches touchent le bas de l'écran (portrait ou paysage) */
+      oceanY = 1.3 * (H * 0.5) / F * 0.97;
     }
 
-    function draw() {
-      ctx.clearRect(0, 0, cols * CW, rows * CH);
-      ctx.font = "600 13px Consolas, 'Cascadia Mono', Menlo, monospace";
-      ctx.textBaseline = "top";
-      scan = (scan + 0.6) % (rows + 16);
-      var bright = null;
-      for (var y = 0; y < rows; y++) {
-        var band = Math.max(0, 1 - Math.abs(y - scan + 8) / 4);
-        for (var x = 0; x < cols; x++) {
-          var i = y * cols + x;
-          var m = mask[i];
-          var dx = x * CW + CW / 2 - mouse.x;
-          var dy = y * CH + CH / 2 - mouse.y;
-          var near = Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy) / 90);
-          if (Math.random() < 0.012 + m * 0.03 + near * 0.25) grid[i] = rand();
-          var a = 0.13 + m * 0.8 + near * 0.55 + band * 0.22;
-          var isBright = m > 0.5 || near > 0.4;
-          if (isBright !== bright) {
-            bright = isBright;
-            ctx.fillStyle = isBright ? "#ffe169" : "#f5c518";
-          }
-          ctx.globalAlpha = a > 1 ? 1 : a;
-          ctx.fillText(CHARS[grid[i]], x * CW, y * CH);
+    /* position d'un point de l'océan (vagues animées) */
+    function oceanPos(p, t, out) {
+      var Z = 1.3 + p.v * p.v * 5.2;
+      var X = (p.u - 0.5) * Z * (W / F) * 1.15;
+      var Y = oceanY
+        + 0.035 * Math.sin(X * 2.2 + t * 0.9)
+        + 0.03 * Math.sin(Z * 1.7 - t * 1.2)
+        + 0.018 * Math.sin((X + Z) * 3.1 + t * 1.7);
+      out.X = X; out.Y = Y; out.Z = Z;
+    }
+
+    function makeOceanSlot(p) {
+      p.u = Math.random();
+      p.v = Math.random();
+      return p;
+    }
+
+    /* construit les particules du visage à partir de la photo */
+    function buildFace(img) {
+      var iw = 150, ih = 224;
+      var off = document.createElement("canvas");
+      off.width = iw;
+      off.height = ih;
+      var o = off.getContext("2d", { willReadFrequently: true });
+      var data;
+      try {
+        o.drawImage(img, 0, 0, iw, ih);
+        data = o.getImageData(0, 0, iw, ih).data;
+      } catch (e) {
+        return false;   /* ex. ouverture en file:// : on garde seulement l'océan */
+      }
+
+      var lum = new Float32Array(iw * ih);
+      var keep = new Uint8Array(iw * ih);
+      for (var i = 0; i < iw * ih; i++) {
+        var r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
+        var mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+        lum[i] = 0.299 * r + 0.587 * g + 0.114 * b;
+        /* fond = mur/plafond clairs et peu colorés */
+        keep[i] = (lum[i] > 120 && mx - mn < 35) ? 0 : 1;
+      }
+
+      var cand = [];
+      for (var y = 1; y < ih - 1; y++) {
+        for (var x = 1; x < iw - 1; x++) {
+          var k = y * iw + x;
+          if (!keep[k]) continue;
+          var edge = Math.abs(lum[k + 1] - lum[k - 1]) + Math.abs(lum[k + iw] - lum[k - iw]);
+          var l = lum[k] / 255;
+          var w = 0.05 + 1.15 * Math.pow(l, 2) + Math.min(edge / 220, 0.3);
+          cand.push(x, y, l, w);
         }
       }
-      ctx.globalAlpha = 1;
+      if (!cand.length) return false;
+
+      var target = wide ? 9000 : 4200;
+      var n = cand.length / 4;
+      var tries = 0;
+      while (faceP.length < target && tries < target * 30) {
+        tries++;
+        var c = ((Math.random() * n) | 0) * 4;
+        if (Math.random() > Math.min(cand[c + 3], 1)) continue;
+        var nx = cand[c] / iw, ny = cand[c + 1] / ih, lv = cand[c + 2];
+        var lx = (cand[c] + Math.random() - 0.5 - iw / 2) / ih;
+        var ly = (cand[c + 1] + Math.random() - 0.5 - ih / 2) / ih;
+        /* profondeur : tête en ellipsoïde + buste plus plat */
+        var hx = (nx - 0.5) * (iw / ih) / 0.3, hy = (ny - 0.36) / 0.32;
+        var head = Math.sqrt(Math.max(0, 1 - hx * hx - hy * hy)) * 0.22;
+        var bx = (nx - 0.5) * (iw / ih) / 0.6;
+        var body = ny > 0.6 ? Math.sqrt(Math.max(0, 1 - bx * bx)) * 0.1 : 0;
+        faceP.push(makeOceanSlot({
+          lx: lx,
+          ly: ly,
+          lz: -(Math.max(head, body) + Math.random() * 0.012),
+          b: 0.15 + 0.85 * Math.pow(lv, 1.1),
+          p: 0,
+          speed: 0.45 + Math.random() * 0.9,
+          lift: 0.08 + Math.random() * 0.4,
+          swirl: (Math.random() - 0.5) * 0.5
+        }));
+      }
+      /* tri par luminosité : un seul changement de couleur par image */
+      faceP.sort(function (m, q) { return m.b - q.b; });
+      return true;
     }
 
-    function loop(t) {
-      if (!visible || document.hidden) { last = 0; return; }
-      if (t - last > 45) { last = t; draw(); }
-      requestAnimationFrame(loop);
+    var A = { X: 0, Y: 0, Z: 0 };
+
+    function frame(now) {
+      if (!running) return;
+      if (document.hidden) { running = false; return; }
+      var dt = Math.min((now - last) / 1000, 0.25);   /* basé sur le temps réel, même si l'écran rame */
+      last = now;
+      var t = now / 1000;
+
+      mouse.x += (mouse.tx - mouse.x) * 0.05;
+      mouse.y += (mouse.ty - mouse.y) * 0.05;
+
+      /* où est la section Profil ? */
+      var rect = stage.getBoundingClientRect();
+      var target = rect.top < H * 0.7 && rect.bottom > H * 0.3 ? 1 : 0;
+      var dim = rect.bottom < H * 0.2 ? 0.5 : 1;
+      /* l'océan s'efface un peu quand le portrait est formé */
+      formed += ((target ? 1 : 0) - formed) * Math.min(dt * 1.5, 1);
+      var oceanDim = dim * (1 - formed * 0.55);
+
+      /* placement du visage dans la scène */
+      var Zc = 2.4;
+      var hs = wide ? Math.min(H * 0.8, rect.height * 0.8) : H * 0.33;
+      var sx = wide ? W * 0.72 : W * 0.5;
+      var sy = wide ? rect.top + rect.height / 2 : rect.top + H * 0.29;
+      var hw = hs * Zc / F;
+      var Xc = (sx - W / 2) * Zc / F;
+      var Yc = (sy - H / 2) * Zc / F;
+      var yaw = Math.sin(t * 0.35) * 0.18 + mouse.x * 0.5;
+      var pitch = mouse.y * 0.18;
+      var cy = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = "#f5c518";
+      var cx = W / 2, cyS = H / 2;
+
+      var i, p, X, Y, Z, a, s, e;
+
+      /* océan seul */
+      for (i = 0; i < oceanP.length; i++) {
+        p = oceanP[i];
+        oceanPos(p, t, A);
+        Z = A.Z;
+        X = cx + A.X / Z * F;
+        Y = cyS + A.Y / Z * F;
+        if (X < -4 || X > W + 4 || Y < -4 || Y > H + 4) continue;
+        a = 0.42 * Math.max(0.08, Math.min(1, 1.5 - Z / 4.5)) * oceanDim;
+        s = Math.max(0.7, Math.min(2.4, 2.8 / Z));
+        ctx.globalAlpha = a;
+        ctx.fillRect(X, Y, s, s);
+      }
+
+      /* particules du visage (les plus claires en jaune pâle) */
+      var pale = false;
+      for (i = 0; i < faceP.length; i++) {
+        p = faceP[i];
+        if (!pale && p.b > 0.72) { pale = true; ctx.fillStyle = "#ffe9a3"; }
+        if (p.p < target) p.p = Math.min(1, p.p + dt * p.speed);
+        else if (p.p > target) p.p = Math.max(0, p.p - dt * p.speed * 1.3);
+        e = p.p * p.p * (3 - 2 * p.p);
+
+        oceanPos(p, t, A);
+        if (e > 0) {
+          var x1 = p.lx * cy + p.lz * syw;
+          var z1 = -p.lx * syw + p.lz * cy;
+          var y2 = p.ly * cp - z1 * sp;
+          var z2 = p.ly * sp + z1 * cp;
+          var fx = Xc + x1 * hw, fy = Yc + y2 * hw, fz = Zc + z2 * hw;
+          var arc = Math.sin(e * Math.PI);
+          A.X += (fx - A.X) * e + arc * p.swirl;
+          A.Y += (fy - A.Y) * e - arc * p.lift;
+          A.Z += (fz - A.Z) * e;
+        }
+        Z = A.Z;
+        if (Z < 0.3) continue;
+        X = cx + A.X / Z * F;
+        Y = cyS + A.Y / Z * F;
+        if (X < -4 || X > W + 4 || Y < -4 || Y > H + 4) continue;
+        var oa = 0.42 * Math.max(0.08, Math.min(1, 1.5 - Z / 4.5));
+        a = (oa + (p.b - oa) * e) * dim;
+        var so = Math.max(0.7, Math.min(2.4, 2.8 / Z));
+        s = so + (1.7 - so) * e;
+        ctx.globalAlpha = a;
+        ctx.fillRect(X, Y, s, s);
+      }
+
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "source-over";
+      requestAnimationFrame(frame);
+    }
+
+    function start() {
+      if (running) return;
+      running = true;
+      last = performance.now();
+      requestAnimationFrame(frame);
     }
 
     resize();
-    draw();
-    if (reduceMotion) return;   /* image fixe si « réduire les animations » */
+    var oceanCount = wide ? 3600 : 1700;
+    for (var j = 0; j < oceanCount; j++) oceanP.push(makeOceanSlot({}));
 
-    canvas.addEventListener("pointermove", function (e) {
-      var r = canvas.getBoundingClientRect();
-      mouse.x = e.clientX - r.left;
-      mouse.y = e.clientY - r.top;
-    });
-    canvas.addEventListener("pointerleave", function () { mouse.x = mouse.y = -9999; });
-    window.addEventListener("resize", function () { resize(); draw(); });
+    var img = new Image();
+    img.decoding = "async";
+    img.src = "img/sacha-400.webp";   /* même fichier que la photo : déjà en cache */
+    var go = function () { buildFace(img); start(); };
+    if (img.decode) img.decode().then(go, start); else img.onload = go;
 
-    /* pause quand le canvas n'est pas à l'écran ou que l'onglet est caché */
-    if ("IntersectionObserver" in window) {
-      new IntersectionObserver(function (entries) {
-        visible = entries[0].isIntersecting;
-        if (visible) requestAnimationFrame(loop);
-      }).observe(canvas);
-    } else {
-      requestAnimationFrame(loop);
-    }
+    window.addEventListener("resize", resize);
+    window.addEventListener("pointermove", function (ev) {
+      mouse.tx = (ev.clientX / W) * 2 - 1;
+      mouse.ty = (ev.clientY / H) * 2 - 1;
+    }, { passive: true });
     document.addEventListener("visibilitychange", function () {
-      if (!document.hidden && visible) requestAnimationFrame(loop);
+      if (!document.hidden) start();
     });
   }
 
-  /* ---------- 3. Apparition des sections au défilement ---------- */
-  document.querySelectorAll(".stagger").forEach(function (list) {
-    Array.prototype.forEach.call(list.children, function (el, i) {
-      el.style.setProperty("--i", i);
-    });
-  });
+  /* on démarre après le chargement pour ne pas ralentir l'affichage */
+  if (document.readyState === "complete") initParticles();
+  else window.addEventListener("load", initParticles);
+
+  /* =========================================================
+     2. Apparition des panneaux au défilement
+     ========================================================= */
   var reveals = document.querySelectorAll(".reveal");
   if ("IntersectionObserver" in window && !reduceMotion) {
     var io = new IntersectionObserver(function (entries) {
@@ -184,14 +255,16 @@
           io.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.1, rootMargin: "0px 0px -40px 0px" });
+    }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
     reveals.forEach(function (el) { io.observe(el); });
   } else {
     reveals.forEach(function (el) { el.classList.add("is-visible"); });
   }
 
-  /* ---------- 4. Section active dans la barre d'état ---------- */
-  var links = Array.prototype.slice.call(document.querySelectorAll('.statusbar a[href^="#"]'));
+  /* =========================================================
+     3. Lien actif dans le menu HUD
+     ========================================================= */
+  var links = Array.prototype.slice.call(document.querySelectorAll('.hud a[href^="#"]'));
   var sections = links.map(function (a) {
     return document.getElementById(a.getAttribute("href").slice(1));
   });
@@ -205,10 +278,7 @@
     a.setAttribute("aria-current", "true");
     var ul = a.parentNode.parentNode;
     if (ul.scrollWidth > ul.clientWidth) {
-      ul.scrollTo({
-        left: a.parentNode.offsetLeft - (ul.clientWidth - a.offsetWidth) / 2,
-        behavior: reduceMotion ? "auto" : "smooth"
-      });
+      ul.scrollTo({ left: a.parentNode.offsetLeft - (ul.clientWidth - a.offsetWidth) / 2, behavior: "smooth" });
     }
   }
 
@@ -216,13 +286,12 @@
     ticking = false;
     var max = root.scrollHeight - root.clientHeight;
     var y = window.scrollY || root.scrollTop;
-    var line = window.innerHeight * 0.35;
-    var index = -1;
+    var line = window.innerHeight * 0.4;
+    var index = 0;
     var lastTop = null;
     sections.forEach(function (s, i) {
       if (!s) return;
       var top = s.getBoundingClientRect().top;
-      /* deux fenêtres côte à côte : on garde la première de la rangée */
       if (top <= line && (lastTop === null || Math.abs(top - lastTop) > 2)) {
         index = i;
         lastTop = top;
@@ -242,27 +311,4 @@
   }, { passive: true });
   window.addEventListener("resize", update);
   update();
-
-  /* ---------- 5. Raccourcis clavier 1 à 6 ---------- */
-  document.addEventListener("keydown", function (e) {
-    if (!root.classList.contains("booted") || e.ctrlKey || e.metaKey || e.altKey) return;
-    var tag = (e.target.tagName || "").toLowerCase();
-    if (tag === "input" || tag === "textarea" || e.target.isContentEditable) return;
-    var n = parseInt(e.key, 10);
-    if (n >= 1 && n <= sections.length && sections[n - 1]) {
-      e.preventDefault();
-      sections[n - 1].scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
-    }
-  });
-
-  /* ---------- 6. Horloge de la barre d'état ---------- */
-  var clock = document.getElementById("clock");
-  function tickClock() {
-    var d = new Date();
-    clock.textContent = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
-  }
-  if (clock) {
-    tickClock();
-    setInterval(tickClock, 15000);
-  }
 })();
