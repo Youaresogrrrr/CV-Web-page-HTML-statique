@@ -246,6 +246,10 @@ main {
   padding: 45vh 0 3rem;          /* laisse la place au portrait en particules au-dessus (mobile) */
   scroll-margin-top: 0;
 }
+/* le portrait se fait tourner en cliquant-glissant à côté du texte */
+.js .stage { cursor: grab; }
+.js .stage .panel { cursor: auto; }
+html.dragging, html.dragging * { cursor: grabbing !important; user-select: none; }
 .block {
   padding: 3rem 0;
   scroll-margin-top: 4.5rem;

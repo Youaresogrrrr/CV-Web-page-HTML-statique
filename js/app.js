@@ -89,7 +89,10 @@
     }
 
     /* angle de la tête, en « vues » (0 à 24) : rotation automatique + souris / glissement du doigt */
-    var spin = 0, userTurn = 0, userTurnTarget = 0, touchTurn = 0;
+    var userTurn = 0, userTurnTarget = 0;
+    var dragTurn = 0;          /* rotation donnée en faisant glisser (souris ou doigt) */
+    var dragging = false;
+    var lastTurn = -1e9;       /* moment du dernier glissement (pour revenir de face ensuite) */
 
     var A = { X: 0, Y: 0, Z: 0 };
 
@@ -116,20 +119,24 @@
 
       /* placement du portrait dans la scène */
       var Zc = 2.4;
-      var hs = wide ? Math.min(H * 0.95, rect.height * 0.95) : H * 0.42;
+      var hs = wide ? Math.min(H * 0.82, rect.height * 0.82) : H * 0.4;
       var sx = wide ? W * 0.72 : W * 0.5;
       var sy = wide ? rect.top + rect.height / 2 : rect.top + H * 0.27;
       var hw = hs * Zc / F;
       var Xc = (sx - W / 2) * Zc / F;
       var Yc = (sy - H / 2) * Zc / F;
 
-      /* rotation : un tour complet en 20 s, plus la souris (±90°) ou le doigt */
+      /* rotation : pas de rotation automatique. La tête reste de face et suit un peu la souris (±18°) ;
+         on la fait tourner à 360° en la faisant glisser. Lâchée, elle revient de face après 2,5 s. */
       var k0 = 0, k1 = 0, kf = 0;
       if (views) {
-        spin = (spin + dt * views / 20) % views;
-        userTurnTarget = mouse.x * views / 4 + touchTurn;
-        userTurn += (userTurnTarget - userTurn) * Math.min(dt * 4, 1);
-        var ang = ((spin + userTurn) % views + views) % views;
+        if (!dragging && performance.now() - lastTurn > 2500) {
+          var home = Math.round(dragTurn / views) * views;     /* vue de face la plus proche */
+          dragTurn += (home - dragTurn) * Math.min(dt * 2, 1);
+        }
+        userTurnTarget = dragTurn + (dragging ? 0 : mouse.x * views * 0.05);
+        userTurn += (userTurnTarget - userTurn) * Math.min(dt * 6, 1);
+        var ang = (userTurn % views + views) % views;
         k0 = Math.floor(ang);
         k1 = (k0 + 1) % views;
         kf = ang - k0;
@@ -189,7 +196,7 @@
         var oa = 0.42 * Math.max(0.08, Math.min(1, 1.5 - Z / 4.5));
         a = (oa + (pb - oa) * e) * dim;
         var so = Math.max(0.7, Math.min(2.4, 2.8 / Z));
-        s = so + (1.7 - so) * e;
+        s = so + (1.15 - so) * e;   /* points fins une fois le portrait formé */
         ctx.globalAlpha = a;
         ctx.fillRect(X, Y, s, s);
       }
@@ -235,7 +242,7 @@
       root.classList.add("anim-on");
       gestures.forEach(function (g) { window.removeEventListener(g, activate, { passive: true }); });
       if (window.fetch) {
-        fetch(wide ? "img/face360-hd.bin?v=8" : "img/face360-sd.bin?v=8")
+        fetch(wide ? "img/face360-hd.bin?v=9" : "img/face360-sd.bin?v=9")
           .then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
           .then(function (buf) { buildFace(buf); start(); }, start);   /* en cas d'échec : l'océan seul */
       } else {
@@ -256,18 +263,56 @@
       mouse.tx = (ev.clientX / W) * 2 - 1;
       mouse.ty = (ev.clientY / H) * 2 - 1;
     }, { passive: true });
-    /* mobile : glisser le doigt horizontalement fait tourner la tête (le défilement vertical reste normal) */
-    var touchX = null;
+    /* ordinateur : cliquer-glisser hors des panneaux de texte fait tourner la tête */
+    var dragX = 0;
+    function onInteractive(el) {
+      return el && el.closest && el.closest(".panel, .hud, a, button, input, textarea");
+    }
+    window.addEventListener("pointerdown", function (ev) {
+      if (ev.pointerType === "touch" || ev.button !== 0 || !views || onInteractive(ev.target)) return;
+      dragging = true;
+      dragX = ev.clientX;
+      root.classList.add("dragging");
+    });
+    window.addEventListener("pointermove", function (ev) {
+      if (!dragging) return;
+      dragTurn += (ev.clientX - dragX) / W * views;   /* traverser l'écran = un tour complet */
+      dragX = ev.clientX;
+      lastTurn = performance.now();
+    }, { passive: true });
+    function endDrag() {
+      if (!dragging) return;
+      dragging = false;
+      lastTurn = performance.now();
+      root.classList.remove("dragging");
+    }
+    window.addEventListener("pointerup", endDrag);
+    window.addEventListener("pointercancel", endDrag);
+
+    /* mobile : glisser le doigt horizontalement fait tourner la tête ;
+       un geste plutôt vertical reste un défilement normal */
+    var touchX = null, touchY = 0, touchMode = 0;   /* 0 = indécis, 1 = rotation, 2 = défilement */
     window.addEventListener("touchstart", function (ev) {
-      touchX = ev.touches && ev.touches[0] ? ev.touches[0].clientX : null;
+      if (!ev.touches || !ev.touches[0]) { touchX = null; return; }
+      touchX = ev.touches[0].clientX;
+      touchY = ev.touches[0].clientY;
+      touchMode = 0;
     }, { passive: true });
     window.addEventListener("touchmove", function (ev) {
       if (touchX === null || !views || !ev.touches || !ev.touches[0]) return;
-      var x = ev.touches[0].clientX;
-      touchTurn += (x - touchX) / W * views / 2;   /* traverser l'écran = demi-tour */
+      var x = ev.touches[0].clientX, y = ev.touches[0].clientY;
+      if (touchMode === 0 && (Math.abs(x - touchX) > 8 || Math.abs(y - touchY) > 8)) {
+        touchMode = Math.abs(x - touchX) > Math.abs(y - touchY) ? 1 : 2;
+      }
+      if (touchMode === 1) {
+        dragging = true;
+        dragTurn += (x - touchX) / W * views;
+        lastTurn = performance.now();
+      }
       touchX = x;
+      touchY = y;
     }, { passive: true });
-    window.addEventListener("touchend", function () { touchX = null; }, { passive: true });
+    window.addEventListener("touchend", function () { touchX = null; if (touchMode === 1) endDrag(); }, { passive: true });
     document.addEventListener("visibilitychange", function () {
       if (!document.hidden && activated) start();
     });

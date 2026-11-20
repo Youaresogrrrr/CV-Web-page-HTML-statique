@@ -14,8 +14,8 @@ CV en ligne de Sacha Dubesset (BTS SIO option SISR), publié avec GitHub Pages.
 ├─ css/style.css       mise en forme (mobile first, polices système)
 ├─ js/app.js           facultatif, chargé avec defer (particules, menu actif, apparitions)
 └─ img/
-   ├─ face360-hd.bin   portrait 360° pour ordinateur (432 Ko : 24 vues × 6 000 points x, y, luminosité)
-   ├─ face360-sd.bin   portrait 360° pour mobile (216 Ko : 24 vues × 3 000 points)
+   ├─ face360-hd.bin   portrait 360° pour ordinateur (576 Ko : 24 vues × 8 000 points x, y, luminosité)
+   ├─ face360-sd.bin   portrait 360° pour mobile (288 Ko : 24 vues × 4 000 points)
    └─ favicon.svg
 ```
 
@@ -24,7 +24,7 @@ CV en ligne de Sacha Dubesset (BTS SIO option SISR), publié avec GitHub Pages.
 - Site 100 % statique : HTML, CSS et JavaScript côté navigateur uniquement, sans serveur ni base de données.
 - HTML sémantique : un seul `h1`, puis `h2` / `h3` sans saut de niveau ; `header`, `nav`, `main`, `section`, `article`, `footer`.
 - CSS sans framework, mobile first, aucune police web (polices système, Bahnschrift pour les titres condensés).
-- Portrait 360° en particules : préparé à partir d'une vidéo où la caméra fait le tour de ma tête. Chaque image a été détourée (cheveux, visage, cou, vêtements) avec MediaPipe Image Segmenter, uniquement sur mon PC, puis 24 vues (une tous les 15°) ont été converties en points. Les parties sorties du cadre ont été complétées avec la vue voisine ou la vue opposée retournée. Sur le site, les particules sortent d'un « océan » quand on arrive sur la section Profil, puis la tête tourne lentement ; la souris (ou le doigt sur mobile) la fait tourner. Aucune vidéo ni photo n'est publiée.
+- Portrait 360° en particules : préparé à partir d'une vidéo où la caméra fait le tour de ma tête. Chaque image a été détourée (cheveux, visage, cou, vêtements) avec MediaPipe Image Segmenter, uniquement sur mon PC, puis 24 vues (une tous les 15°) ont été converties en points. Les parties sorties du cadre ont été complétées avec la vue voisine ou la vue opposée retournée. Sur le site, les particules sortent d'un « océan » quand on arrive sur la section Profil, puis la tête reste de face et suit légèrement la souris. On la fait tourner à 360° en cliquant-glissant à côté du texte (ou en glissant le doigt horizontalement sur mobile) ; lâchée, elle revient de face. Le visage est rendu en « trame » : beaucoup de points fins sur la peau claire, peu sur les yeux, sourcils, barbe et bouche, qui ressortent ainsi en creux. Aucune vidéo ni photo n'est publiée.
 - Accessibilité : lien d'évitement, focus visible, contrastes vérifiés, canvas décoratif masqué (`aria-hidden`), lien GitHub explicite. Les animations sont désactivées si l'utilisateur a choisi « réduire les animations ».
 - Le contenu reste entièrement lisible sans JavaScript.
 
@@ -65,6 +65,7 @@ Mon compte GitHub étant temporairement masqué par GitHub (demande de réexamen
 - Animation optimisée pour GTmetrix (30 images/s, qualité adaptative, sans `backdrop-filter`).
 - Portrait pré-calculé (`img/face.bin`, 21 Ko) : plus d'analyse de photo au chargement, photo retirée du site ; CLS ramené de 0,14 à 0.
 - Mobile : Speed Index 4,4 s → animations d'arrivée raccourcies (0,7 s au lieu de 2,6 s) et océan affiché en image fixe, animé seulement au premier geste du visiteur (ou après 8 s). Le fichier du portrait n'est téléchargé qu'à ce moment-là.
-- Portrait 360° à partir d'une vidéo (24 vues, 6 000 points par vue sur ordinateur, 3 000 sur mobile), chargé seulement au premier geste : aucun impact sur le score PageSpeed.
+- Portrait 360° à partir d'une vidéo (24 vues, 8 000 points par vue sur ordinateur, 4 000 sur mobile, tête agrandie dans la grille pour plus de précision), chargé seulement au premier geste : aucun impact sur le score PageSpeed.
+- Plus de rotation automatique : la tête se tourne uniquement en la faisant glisser, puis revient de face.
 - Titre animé qui démarre légèrement visible : LCP mobile amélioré de 2,07 s à 1,82 s.
 - Propriété CSS obsolète `clip` remplacée par `clip-path`.
