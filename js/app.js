@@ -53,30 +53,33 @@
       return p;
     }
 
-    /* Construit les particules du visage depuis img/face.bin.
-       Ce fichier (21 Ko) a été calculé une seule fois à partir de ma photo :
-       7 000 points de 3 octets (x, y sur une grille 150×224, luminosité), déjà triés
-       par luminosité. Aucune photo n'est publiée et aucun calcul lourd n'est fait au chargement. */
+    /* Portrait 360° : img/face360-hd.bin (ordinateur) ou face360-sd.bin (mobile).
+       Calculé une seule fois à partir d'une vidéo où la caméra fait le tour de ma tête :
+       24 vues (une tous les 15°), N points par vue, 3 octets par point
+       (x sur une grille de 180, y sur une grille de 255, luminosité).
+       Dans chaque vue, les points sont rangés dans le même ordre (bandes horizontales puis
+       gauche → droite) : en passant d'une vue à la suivante, chaque particule glisse vers
+       un point proche, ce qui donne une rotation fluide. Aucune image n'est publiée. */
+    var views = 0, perView = 0, vx = null, vy = null, vb = null;
+
     function buildFace(buf) {
       var a = new Uint8Array(buf);
-      var n = Math.floor(a.length / 3);
-      var stride = wide ? 1 : 2;          /* mobile : un point sur deux */
-      var iw = 150, ih = 224;
-      for (var i = 0; i < n; i += stride) {
-        var px = a[i * 3], py = a[i * 3 + 1];
-        var nx = px / iw, ny = py / ih;
-        var lx = (px + Math.random() - 0.5 - iw / 2) / ih;
-        var ly = (py + Math.random() - 0.5 - ih / 2) / ih;
-        /* profondeur : tête en ellipsoïde + buste plus plat */
-        var hx = (nx - 0.5) * (iw / ih) / 0.3, hy = (ny - 0.36) / 0.32;
-        var head = Math.sqrt(Math.max(0, 1 - hx * hx - hy * hy)) * 0.22;
-        var bx = (nx - 0.5) * (iw / ih) / 0.6;
-        var body = ny > 0.6 ? Math.sqrt(Math.max(0, 1 - bx * bx)) * 0.1 : 0;
+      views = a[0];
+      perView = a[1] | (a[2] << 8);
+      var gw = a[3], gh = 255;
+      var total = views * perView;
+      if (!views || !perView || a.length < 4 + total * 3) { views = 0; return; }
+      vx = new Float32Array(total);
+      vy = new Float32Array(total);
+      vb = new Float32Array(total);
+      for (var k = 0; k < total; k++) {
+        var o = 4 + k * 3;
+        vx[k] = (a[o] + Math.random() - 0.5 - gw / 2) / gh;       /* coordonnées centrées, hauteur = 1 */
+        vy[k] = (a[o + 1] + Math.random() - 0.5 - gh / 2) / gh;
+        vb[k] = a[o + 2] / 255;
+      }
+      for (var i = 0; i < perView; i++) {
         faceP.push(makeOceanSlot({
-          lx: lx,
-          ly: ly,
-          lz: -(Math.max(head, body) + Math.random() * 0.012),
-          b: a[i * 3 + 2] / 255,
           p: 0,
           speed: 0.45 + Math.random() * 0.9,
           lift: 0.08 + Math.random() * 0.4,
@@ -84,6 +87,9 @@
         }));
       }
     }
+
+    /* angle de la tête, en « vues » (0 à 24) : rotation automatique + souris / glissement du doigt */
+    var spin = 0, userTurn = 0, userTurnTarget = 0, touchTurn = 0;
 
     var A = { X: 0, Y: 0, Z: 0 };
 
@@ -108,17 +114,29 @@
       formed += ((target ? 1 : 0) - formed) * Math.min(dt * 1.5, 1);
       var oceanDim = dim * (1 - formed * 0.55);
 
-      /* placement du visage dans la scène */
+      /* placement du portrait dans la scène */
       var Zc = 2.4;
-      var hs = wide ? Math.min(H * 0.8, rect.height * 0.8) : H * 0.33;
+      var hs = wide ? Math.min(H * 0.95, rect.height * 0.95) : H * 0.42;
       var sx = wide ? W * 0.72 : W * 0.5;
-      var sy = wide ? rect.top + rect.height / 2 : rect.top + H * 0.29;
+      var sy = wide ? rect.top + rect.height / 2 : rect.top + H * 0.27;
       var hw = hs * Zc / F;
       var Xc = (sx - W / 2) * Zc / F;
       var Yc = (sy - H / 2) * Zc / F;
-      var yaw = Math.sin(t * 0.35) * 0.18 + mouse.x * 0.5;
-      var pitch = mouse.y * 0.18;
-      var cy = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+
+      /* rotation : un tour complet en 20 s, plus la souris (±90°) ou le doigt */
+      var k0 = 0, k1 = 0, kf = 0;
+      if (views) {
+        spin = (spin + dt * views / 20) % views;
+        userTurnTarget = mouse.x * views / 4 + touchTurn;
+        userTurn += (userTurnTarget - userTurn) * Math.min(dt * 4, 1);
+        var ang = ((spin + userTurn) % views + views) % views;
+        k0 = Math.floor(ang);
+        k1 = (k0 + 1) % views;
+        kf = ang - k0;
+        kf = kf * kf * (3 - 2 * kf);   /* glissement adouci entre deux vues */
+        k0 *= perView;
+        k1 *= perView;
+      }
 
       ctx.clearRect(0, 0, W, H);
       ctx.globalCompositeOperation = "lighter";
@@ -141,27 +159,27 @@
         ctx.fillRect(X, Y, s, s);
       }
 
-      /* particules du visage (les plus claires en jaune pâle) */
-      var pale = false;
+      /* particules du portrait 360° */
       var faceStep = Math.ceil(step / 2);   /* le visage est allégé deux fois moins que l'océan */
       for (i = 0; i < faceP.length; i += faceStep) {
         p = faceP[i];
-        if (!pale && p.b > 0.72) { pale = true; ctx.fillStyle = "#ffe9a3"; }
         if (p.p < target) p.p = Math.min(1, p.p + dt * p.speed);
         else if (p.p > target) p.p = Math.max(0, p.p - dt * p.speed * 1.3);
         e = p.p * p.p * (3 - 2 * p.p);
 
         oceanPos(p, t, A);
+        var pb = 0.42;
         if (e > 0) {
-          var x1 = p.lx * cy + p.lz * syw;
-          var z1 = -p.lx * syw + p.lz * cy;
-          var y2 = p.ly * cp - z1 * sp;
-          var z2 = p.ly * sp + z1 * cp;
-          var fx = Xc + x1 * hw, fy = Yc + y2 * hw, fz = Zc + z2 * hw;
+          /* position = mélange de la vue courante et de la suivante */
+          var j0 = k0 + i, j1 = k1 + i;
+          var lx = vx[j0] + (vx[j1] - vx[j0]) * kf;
+          var ly = vy[j0] + (vy[j1] - vy[j0]) * kf;
+          pb = vb[j0] + (vb[j1] - vb[j0]) * kf;
+          var fx = Xc + lx * hw, fy = Yc + ly * hw;
           var arc = Math.sin(e * Math.PI);
           A.X += (fx - A.X) * e + arc * p.swirl;
           A.Y += (fy - A.Y) * e - arc * p.lift;
-          A.Z += (fz - A.Z) * e;
+          A.Z += (Zc - A.Z) * e;
         }
         Z = A.Z;
         if (Z < 0.3) continue;
@@ -169,7 +187,7 @@
         Y = cyS + A.Y / Z * F;
         if (X < -4 || X > W + 4 || Y < -4 || Y > H + 4) continue;
         var oa = 0.42 * Math.max(0.08, Math.min(1, 1.5 - Z / 4.5));
-        a = (oa + (p.b - oa) * e) * dim;
+        a = (oa + (pb - oa) * e) * dim;
         var so = Math.max(0.7, Math.min(2.4, 2.8 / Z));
         s = so + (1.7 - so) * e;
         ctx.globalAlpha = a;
@@ -217,7 +235,7 @@
       root.classList.add("anim-on");
       gestures.forEach(function (g) { window.removeEventListener(g, activate, { passive: true }); });
       if (window.fetch) {
-        fetch("img/face.bin?v=7")
+        fetch(wide ? "img/face360-hd.bin?v=8" : "img/face360-sd.bin?v=8")
           .then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
           .then(function (buf) { buildFace(buf); start(); }, start);   /* en cas d'échec : l'océan seul */
       } else {
@@ -234,9 +252,22 @@
       if (!running) { last = -1000; running = true; frame(performance.now()); running = false; }
     });
     window.addEventListener("pointermove", function (ev) {
+      if (ev.pointerType === "touch") return;      /* au doigt, on utilise le glissement ci-dessous */
       mouse.tx = (ev.clientX / W) * 2 - 1;
       mouse.ty = (ev.clientY / H) * 2 - 1;
     }, { passive: true });
+    /* mobile : glisser le doigt horizontalement fait tourner la tête (le défilement vertical reste normal) */
+    var touchX = null;
+    window.addEventListener("touchstart", function (ev) {
+      touchX = ev.touches && ev.touches[0] ? ev.touches[0].clientX : null;
+    }, { passive: true });
+    window.addEventListener("touchmove", function (ev) {
+      if (touchX === null || !views || !ev.touches || !ev.touches[0]) return;
+      var x = ev.touches[0].clientX;
+      touchTurn += (x - touchX) / W * views / 2;   /* traverser l'écran = demi-tour */
+      touchX = x;
+    }, { passive: true });
+    window.addEventListener("touchend", function () { touchX = null; }, { passive: true });
     document.addEventListener("visibilitychange", function () {
       if (!document.hidden && activated) start();
     });
