@@ -22,6 +22,7 @@
 
 ## Formation
 
+- **BTS SIO — option SISR**, Saint-Étienne — En cours (en alternance à l'hôpital Nord)
 - **Lycée Le Marais Sainte-Thérèse**, Saint-Étienne — 2024–2026 (BAC PRO CIEL)
 - **Brevet des collèges**, mention Assez Bien — Collège des Gorges de la Loire, Aurec-sur-Loire, Juillet 2023
 
