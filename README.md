@@ -2,8 +2,8 @@
 
 CV en ligne de Sacha Dubesset (BTS SIO option SISR), publié avec GitHub Pages.
 
-- Site : https://sachadb.github.io/CV-Web-page-HTML-statique/ *(à vérifier après activation de GitHub Pages)*
-- Contact : uniquement via le profil GitHub [github.com/SachaDb](https://github.com/SachaDb)
+- Site : https://youaresogrrrr.github.io/CV-Web-page-HTML-statique/
+- Contact : uniquement via le profil GitHub [github.com/Youaresogrrrr](https://github.com/Youaresogrrrr)
 
 ## Arborescence
 
